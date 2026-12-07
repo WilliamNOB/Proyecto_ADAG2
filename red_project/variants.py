@@ -91,8 +91,8 @@ def budgeted_rounds(coverage: Sequence[set[int]], costs: Sequence[float],
     for round_number in range(1, rounds + 1):
         remaining_rounds = rounds - round_number + 1
         if mode == "uniform":
-            uniform_amount = math.floor(budget / rounds)
-            planned = float(min(uniform_amount, remaining))
+            planned = (remaining / remaining_rounds
+                       if round_number < rounds else remaining)
         else:
             weights = remaining_rounds * (remaining_rounds + 1) // 2
             planned = remaining * remaining_rounds / weights
@@ -111,15 +111,73 @@ def budgeted_rounds(coverage: Sequence[set[int]], costs: Sequence[float],
         failed = tuple(node for node in tuple(active)
                        if rng.random() < failure_probability)
         active.difference_update(failed)
-        failed_trace = trace[-1]
-        trace[-1] = BudgetRound(failed_trace.round_number,
-                                failed_trace.available_budget,
-                                failed_trace.selected,
-                                failed_trace.utility,
-                                failed_trace.spent,
-                                failed)
+        trace[-1] = BudgetRound(round_number, float(planned), selected,
+                                utility, spent, failed)
 
     return BudgetRoundResult(mode, tuple(trace), total_utility, total_spent)
+
+
+def simulate_rounds_case(case: dict, rule: int) -> dict:
+    """Compara gasto uniforme/concentrado o dos grupos en el caso JSON."""
+    if rule not in (2, 3):
+        raise ValueError("en esta versión están implementadas las reglas 2 y 3")
+    p, nodes = case["parametros"], case["nodos"]
+    failures = case["fallas"]["por_ronda"]
+    by_id = {node["id"]: node for node in nodes}
+    ids = [node["id"] for node in nodes]
+    rounds, k, budget = (p["numero_rondas"],
+                         p["cupo_participantes_por_ronda_k"],
+                         p["presupuesto_ruido_B"])
+
+    def cover(chosen):
+        return len(set().union(*(set(by_id[i]["cubre"]) for i in chosen))) if chosen else 0
+
+    def run(group, total, mode):
+        active, used, rows = set(group), {i: 0 for i in group}, []
+        remaining = total
+        for t in range(rounds):
+            left = rounds - t
+            planned = (remaining if left == 1 else
+                       (remaining + left - 1) // left if mode == "uniform" else
+                       remaining * left // (left * (left + 1) // 2))
+            available = [i for i in group if i in active and
+                         used[i] < by_id[i]["presupuesto_total_nodo"]]
+            sets = [set(by_id[i]["cubre"]) for i in available]
+            picked = greedy_select(len(available), min(k, len(available)),
+                                   maximum_coverage_utility(sets))
+            chosen, allocation, utility, spent = {available[j] for j in picked.selected}, {}, 0, 0
+            while spent < planned:
+                able = [i for i in chosen if used[i] < by_id[i]["presupuesto_total_nodo"]]
+                if not able:
+                    break
+                i = max(able, key=lambda x: (by_id[x]["utilidad"][used[x]+1] - by_id[x]["utilidad"][used[x]], x))
+                gain = by_id[i]["utilidad"][used[i]+1] - by_id[i]["utilidad"][used[i]]
+                allocation[i] = allocation.get(i, 0) + 1
+                utility += gain; used[i] += 1; spent += 1
+            failed = [i for i in failures[t] if i in active]
+            rows.append({"ronda": t+1, "participantes": sorted(chosen),
+                         "cobertura": cover(chosen), "gasto": spent,
+                         "planeado": planned, "utilidad": utility,
+                         "fallas": failed})
+            active.difference_update(failed); remaining -= spent
+        return {"modo": mode, "cobertura": sum(x["cobertura"] for x in rows),
+                "utilidad": sum(x["utilidad"] for x in rows),
+                "gastado": sum(x["gasto"] for x in rows), "rondas": rows}
+
+    if rule == 2:
+        plans = {m: run(ids, budget, m) for m in ("uniform", "concentrated")}
+        winner = max(plans, key=lambda m: (plans[m]["cobertura"], plans[m]["utilidad"]))
+        return {"regla": 2, "planes": {m: {k:v for k,v in r.items() if k != "rondas"}
+                                         for m,r in plans.items()},
+                "gana": winner, "resultado": plans[winner]}
+    middle = (len(ids)+1)//2
+    budgets = ((budget+1)//2, budget//2)
+    groups = [run(ids[:middle], budgets[0], "uniform"),
+              run(ids[middle:], budgets[1], "uniform")]
+    winner = max(range(2), key=lambda j: (groups[j]["cobertura"], groups[j]["utilidad"]))
+    return {"regla": 3, "presupuestos_grupo": budgets,
+            "grupos": [{k:v for k,v in g.items() if k != "rondas"} for g in groups],
+            "gana": winner+1, "resultado": groups[winner]}
 
 
 def additive_graph_allocate(marginals: Sequence[Sequence[float]],

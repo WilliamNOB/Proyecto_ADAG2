@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 from pathlib import Path
 
 from .allocation import greedy_allocate
@@ -10,7 +11,8 @@ from .experiments import run_experiment, run_g2_experiment
 from .selection import (brute_force_select, greedy_budgeted_select,
                         greedy_select, maximum_coverage_utility)
 from .variants import (additive_graph_allocate, budgeted_rounds,
-                       competitive_graph_allocate)
+                       competitive_graph_allocate,
+                       simulate_rounds_case)
 
 
 def main() -> None:
@@ -29,6 +31,11 @@ def main() -> None:
     g2_experiment = subparsers.add_parser("g2-experiment")
     g2_experiment.add_argument("--output", type=Path, default=Path("results/g2"))
     g2_experiment.add_argument("--repetitions", type=int, default=20)
+    rounds_case = subparsers.add_parser("rounds-case")
+    rounds_case.add_argument("--input", type=Path,
+                             default=Path("data/variante_2.json"))
+    rounds_case.add_argument("--rule", type=int, choices=(2, 3),
+                             required=True)
     args = parser.parse_args()
     if args.command == "demo":
         allocation = greedy_allocate(
@@ -45,6 +52,25 @@ def main() -> None:
         print(f"Caso escrito en {run_case(args.input, args.output)}")
     elif args.command == "g2-experiment":
         print(f"Mediciones G2 escritas en {run_g2_experiment(args.output, repetitions=args.repetitions)}")
+    elif args.command == "rounds-case":
+        with args.input.open("r", encoding="utf-8") as file:
+            case = json.load(file)
+        result = simulate_rounds_case(case, args.rule)
+        if args.rule == 2:
+            print("Planes:", result["planes"], "Gana:", result["gana"])
+        elif args.rule == 3:
+            print("Presupuesto por grupo:", result["presupuestos_grupo"])
+            print("Grupos:", result["grupos"], "Gana:", result["gana"])
+        plan = result["resultado"]
+        print(f"Regla {args.rule}: cobertura={plan['cobertura']}, "
+              f"utilidad del presupuesto={plan['utilidad']}, "
+              f"gasto={plan['gastado']}")
+        for row in plan["rondas"]:
+            participants = ",".join(row["participantes"]) or "ninguno"
+            print(f"R{row['ronda']}: {participants}; cobertura={row['cobertura']}; "
+                  f"gasto={row['gasto']}/{row['planeado']}; utilidad={row['utilidad']}")
+            if row["fallas"]:
+                print("  Fallaron:", ",".join(row["fallas"]))
     else:
         coverage = [{0, 1, 2}, {1, 3}, {2, 3}]
         costs = [1.0, 2.0, 1.5]
