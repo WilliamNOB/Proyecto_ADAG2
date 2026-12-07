@@ -67,6 +67,18 @@ class ProjectTests(unittest.TestCase):
         utility = neighborhood_utility(base, [{1}, {0}], 2)
         self.assertEqual(utility(frozenset({0, 1})), 6.0)
 
+    def test_g2_experiment_includes_total_seconds(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            from red_project.experiments import run_g2_experiment
+            output = Path(directory) / "g2"
+            run_g2_experiment(output, sizes=[8, 12], repetitions=2)
+            rows = (output / "g2_times.csv").read_text(encoding="utf-8")
+            summary = (output / "g2_summary.csv").read_text(encoding="utf-8")
+            self.assertIn("total_seconds", rows)
+            self.assertIn("total_seconds_mean", summary)
+            self.assertTrue((output / "g2_times.png").exists())
+
     def test_budgeted_round_modes_are_reproducible(self):
         coverage = [{0, 1}, {1, 2}, {2, 3}]
         uniform = budgeted_rounds(coverage, [1, 2, 1], 6, 3,

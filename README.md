@@ -75,7 +75,7 @@ Los resultados se guardan en:
 - `results/g2_cost_trace.csv`: densidad Greedy, mejor nodo individual y ganador.
 - `results/g2_budget_round_trace.csv`: presupuesto disponible, selección, gasto, utilidad y fallos por ronda.
 
-`g2-experiment` genera `results/g2/g2_times.csv`, `results/g2/g2_summary.csv` y `results/g2/g2_times.png` con cinco tamaños medidos (8, 12, 16, 20 y 24) y semillas deterministas. La gráfica muestra media y desviación para costos, rondas y grafos.
+`g2-experiment` genera `results/g2/g2_times.csv`, `results/g2/g2_summary.csv` y `results/g2/g2_times.png` con cinco tamaños medidos (8, 12, 16, 20 y 24) y semillas deterministas. `g2_times.csv` incluye `total_seconds = budgeted_seconds + rounds_seconds + graph_seconds`; el resumen y la gráfica muestran media y desviación para costos, rondas, grafos y tiempo total.
 
 ## Datos de prueba
 

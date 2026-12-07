@@ -116,6 +116,8 @@ def run_g2_experiment(output: Path, sizes: list[int] | None = None,
                 "budgeted_seconds": budgeted_seconds,
                 "rounds_seconds": rounds_seconds,
                 "graph_seconds": graph_seconds,
+                "total_seconds": (budgeted_seconds + rounds_seconds
+                                  + graph_seconds),
                 "budgeted_utility": budgeted.utility,
                 "uniform_utility": uniform.total_utility,
                 "concentrated_utility": concentrated.total_utility,
@@ -141,6 +143,8 @@ def run_g2_experiment(output: Path, sizes: list[int] | None = None,
             "rounds_seconds_std": statistics.stdev(row["rounds_seconds"] for row in group) if len(group) > 1 else 0.0,
             "graph_seconds_mean": statistics.mean(row["graph_seconds"] for row in group),
             "graph_seconds_std": statistics.stdev(row["graph_seconds"] for row in group) if len(group) > 1 else 0.0,
+            "total_seconds_mean": statistics.mean(row["total_seconds"] for row in group),
+            "total_seconds_std": statistics.stdev(row["total_seconds"] for row in group) if len(group) > 1 else 0.0,
             "budgeted_theory": "O(N*k*c_f)",
             "rounds_theory": "O(T*(N*k*tau+N+B*log(N)))",
             "graph_theory": "O(N*B)",
@@ -164,8 +168,9 @@ def _plot_g2(rows: list[dict[str, float | int]], path: Path) -> None:
         ("budgeted_seconds_mean", "budgeted_seconds_std", "Costos"),
         ("rounds_seconds_mean", "rounds_seconds_std", "Rondas"),
         ("graph_seconds_mean", "graph_seconds_std", "Grafos"),
+        ("total_seconds_mean", "total_seconds_std", "Tiempo total"),
     ]
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharex=True)
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4), sharex=True)
     for axis, (mean_key, std_key, label) in zip(axes, series):
         means = [float(row[mean_key]) for row in rows]
         stds = [float(row[std_key]) for row in rows]
