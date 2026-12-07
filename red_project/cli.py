@@ -9,7 +9,8 @@ from .case_runner import run_case
 from .experiments import run_experiment, run_g2_experiment
 from .selection import (brute_force_select, greedy_budgeted_select,
                         greedy_select, maximum_coverage_utility)
-from .variants import budgeted_rounds, competitive_graph_allocate
+from .variants import (additive_graph_allocate, budgeted_rounds,
+                       competitive_graph_allocate)
 
 
 def main() -> None:
@@ -56,10 +57,15 @@ def main() -> None:
                                               mode="concentrated")
         graph = competitive_graph_allocate([[0, 6, 7], [0, 5, 9]],
                                            [{1}, {0}], 2, 1.0)
+        additive = additive_graph_allocate(
+            [[8, 6, 3], [7, 5, 1], [4, 4, 2]],
+            [{1}, {0, 2}, {1}], 5, 0.5
+        )
         text = ("G2 presupuesto=" + str(budgeted) + "\n"
                 "G2 rondas uniformes=" + str(rounds_uniform) + "\n"
                 "G2 rondas concentradas=" + str(rounds_concentrated) + "\n"
-                "G2 grafo control=" + str(graph) + "\n")
+                "G2 grafo control=" + str(graph) + "\n"
+                "G2 grafo aditivo=" + str(additive) + "\n")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8")
 

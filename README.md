@@ -66,6 +66,7 @@ arrays por la entrada real recibida. El comando genera:
 
 - Cobertura con costos: imprime la solución del voraz por utilidad/costo y el mejor nodo individual, y conserva el mayor como resultado.
 - Rondas: imprime las trazas con gasto uniforme y gasto concentrado, con nodos que fallan según una semilla fija.
+- Grafo aditivo: usa aristas y grado para modificar marginales; conserva el reparto cóncavo óptimo y separa esta utilidad de la penalización competitiva.
 - Grafo competitivo: reproduce el control `uA=(0,6,7)`, `uB=(0,5,9)`, `γ=1`, `B=2` y debe devolver `(0,2)` con utilidad `9`.
 
 Los resultados se guardan en:
@@ -74,7 +75,7 @@ Los resultados se guardan en:
 - `results/g2_cost_trace.csv`: densidad Greedy, mejor nodo individual y ganador.
 - `results/g2_budget_round_trace.csv`: presupuesto disponible, selección, gasto, utilidad y fallos por ronda.
 
-`g2-experiment` genera `results/g2/g2_times.csv` y `results/g2/g2_summary.csv` con cinco tamaños medidos (8, 12, 16, 20 y 24) y semillas deterministas.
+`g2-experiment` genera `results/g2/g2_times.csv`, `results/g2/g2_summary.csv` y `results/g2/g2_times.png` con cinco tamaños medidos (8, 12, 16, 20 y 24) y semillas deterministas. La gráfica muestra media y desviación para costos, rondas y grafos.
 
 ## Datos de prueba
 

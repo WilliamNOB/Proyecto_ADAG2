@@ -78,6 +78,8 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(uniform, repeated)
         self.assertEqual(len(uniform.rounds), 3)
         self.assertEqual(len(concentrated.rounds), 3)
+        self.assertEqual([row.available_budget for row in uniform.rounds],
+                         [2.0, 2.0, 2.0])
 
     def test_additive_graph_preserves_concave_greedy_control(self):
         result = additive_graph_allocate(
@@ -85,7 +87,7 @@ class ProjectTests(unittest.TestCase):
             [{1}, {0, 2}, {1}], 5, 0.5
         )
         self.assertEqual(result.amounts, (2, 2, 1))
-        self.assertEqual(result.utility, 30.0)
+        self.assertEqual(result.utility, 33.5)
 
     def test_competitive_graph_control(self):
         result = competitive_graph_allocate(

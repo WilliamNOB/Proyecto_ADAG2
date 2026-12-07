@@ -69,12 +69,12 @@ def make_informe():
       paragraph('Trazabilidad: g2_budget_round_trace.csv registra modo, ronda, presupuesto disponible, selección, utilidad, gasto y nodos fallidos. g2_cost_trace.csv separa la solución por densidad, el mejor nodo individual y el ganador.', s['BodyText'])]
 
     story += [paragraph('5C. Variante G2: nodos unidos por grafos', s['H1Custom']),
-      paragraph('Caso aditivo: entrada con marginales discretas u_i(j), presupuesto B y grafo G, con una influencia aditiva separable. Para la implementación aditiva se usa exactamente el argumento de mayor marginal disponible de la Parte 1 sobre una cola. Si las interacciones no cambian las marginales disponibles ni generan penalización, se mantiene el intercambio óptimo y el tiempo O(N+B log N). La prueba de optimalidad sigue el argumento de intercambio: ninguna solución factible puede superar una selección por ganancia marginal no creciente.', s['BodyText']),
+      paragraph('Caso aditivo: entrada con marginales discretas u_i(j), presupuesto B y grafo G, con una influencia aditiva separable por grado. Para cada nodo i se añade gamma*d_i a cada marginal disponible y la utilidad acumulada suma gamma*d_i*x_i. Así las aristas sí modifican los valores marginales y el resultado. Como todos los términos externos son constantes por unidad del nodo, la secuencia sigue siendo cóncava separable y el intercambio mayor-marginal conserva la optimalidad de la Parte 1, con tiempo O(N+B log N).', s['BodyText']),
       paragraph('Caso competitivo: entrada uA=(0,6,7), uB=(0,5,9), arista A-B, γ=1 y B=2. El voraz simple por mayor marginal elige (2,0) con utilidad base 7 y no es óptimo. La heurística considera candidatos concentrados, el candidato Greedy marginal y mejoras unitarias de fuente a destino hasta que no mejora. Evalúa exactamente la penalización por pares seleccionados vecinos y retorna (0,2) con utilidad 9 para el control. No se afirma una garantía de aproximación general para esta heurística.', s['BodyText']),
       paragraph('Complejidad competitiva: construir candidatos cuesta O(N+N·B) como máximo para concentración individual; el Greedy inicial usa O(B log N); la mejora local puede recorrer a lo sumo B*N^2 movimientos potenciales y cada evaluación toma O(m), donde m es el número de aristas. Por ello su costo práctico se expresa O(B log N+N B+L m), con L el número de mejoras realizadas. La traza se verifica con el control de dos nodos.', s['BodyText'])]
 
     story += [paragraph('5D. Evidencia experimental G2', s['H1Custom']),
-      paragraph('El comando g2-experiment mide costos, rondas y grafos para los tamaños 8,12,16,20 y 24 con 20 repeticiones. g2_times.csv conserva la semilla por medición y g2_summary.csv presenta medias y desviación estándar. Estas mediciones contrastan el crecimiento observado con las curvas teóricas O(N^2 cf), O(T(Nkτ+N+B log N)) y O(N+B log N); el tiempo real depende del equipo y no demuestra cotas por sí solo.', s['BodyText'])]
+      paragraph('El comando g2-experiment mide costos, rondas y grafos para los tamaños 8,12,16,20 y 24 con 20 repeticiones. g2_times.csv conserva la semilla por medición, g2_summary.csv presenta medias y desviación estándar y g2_times.png compara las tres curvas con barras de desviación. Estas mediciones contrastan el crecimiento observado con las curvas teóricas O(N^2 cf), O(T(Nkτ+N+B log N)) y O(N+B log N); el tiempo real depende del equipo y no demuestra cotas por sí solo.', s['BodyText'])]
 
     story += [paragraph('6. Limites y validacion', s['H1Custom']),
       paragraph('La demostracion corta el flujo de un unico ejemplo, pero no reemplaza el intercambio formal ni la reduccion doble. Las mediciones son aproximaciones de tiempo con fluctuaciones de equipo y carga. El ratio observado no es garantia. Las pruebas incluyen concavidad, presupuesto, factibilidad, cardinalidad cero, reproducibilidad y externalidades.', s['BodyText'])]
@@ -119,7 +119,7 @@ def make_manual():
 
     story += [paragraph('5A. Comandos y archivos G2', s['H1Custom']),
       paragraph('python -m red_project.cli g2-control --output results/g2_control.txt ejecuta los controles G2 y guarda la salida reproducible. python -m red_project.cli g2-experiment --output results/g2 --repetitions 20 mide presupuesto, rondas y grafos en al menos cinco tamaños.', s['CodeCustom']),
-      paragraph('g2_control.txt contiene presupuesto, rondas uniforme/concentrada y control competitivo. g2_cost_trace.csv separa densidad, nodo individual y ganador. g2_budget_round_trace.csv registra presupuesto, selección, gasto, utilidad y fallos por ronda. g2_times.csv registra tiempos por repetición y semilla; g2_summary.csv resume medias, desviaciones y curvas teóricas.', s['BodyText'])]
+      paragraph('g2_control.txt contiene presupuesto, rondas uniforme/concentrada y controles aditivo/competitivo. g2_cost_trace.csv separa densidad, nodo individual y ganador. g2_budget_round_trace.csv registra presupuesto, selección, gasto, utilidad y fallos por ronda. g2_times.csv registra tiempos por repetición y semilla; g2_summary.csv resume medias, desviaciones y curvas teóricas; g2_times.png muestra las curvas G2.', s['BodyText'])]
 
     story += [paragraph('5. Archivos generados', s['H1Custom'])]
     files = [['Archivo', 'Contenido'],
@@ -132,6 +132,7 @@ def make_manual():
       ['g2_cost_trace.csv', 'Densidad Greedy, mejor nodo individual y ganador'],
       ['g2_budget_round_trace.csv', 'Presupuesto, selección, gasto, utilidad y fallos por ronda'],
       ['g2_times.csv / g2_summary.csv', 'Mediciones G2 por repetición, tamaño y semilla'],
+      ['g2_times.png', 'Gráfica comparativa G2 con media y desviación'],
       ['times.csv / summary.csv', 'Mediciones base por repeticion y estadistica']]
     table2 = Table(files, colWidths=[1.8*inch, 5*inch], repeatRows=1)
     table2.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#dfe7ef')),('GRID',(0,0),(-1,-1),0.5,colors.grey),('VALIGN',(0,0),(-1,-1),'TOP'),('FONTSIZE',(0,0),(-1,-1),8),('TOPPADDING',(0,0),(-1,-1),5),('BOTTOMPADDING',(0,0),(-1,-1),5)]))

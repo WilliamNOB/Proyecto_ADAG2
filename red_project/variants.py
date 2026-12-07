@@ -91,8 +91,8 @@ def budgeted_rounds(coverage: Sequence[set[int]], costs: Sequence[float],
     for round_number in range(1, rounds + 1):
         remaining_rounds = rounds - round_number + 1
         if mode == "uniform":
-            planned = (remaining / remaining_rounds
-                       if round_number < rounds else remaining)
+            uniform_amount = math.floor(budget / rounds)
+            planned = float(min(uniform_amount, remaining))
         else:
             weights = remaining_rounds * (remaining_rounds + 1) // 2
             planned = remaining * remaining_rounds / weights
@@ -133,18 +133,19 @@ def additive_graph_allocate(marginals: Sequence[Sequence[float]],
         raise ValueError("budget debe ser un entero no negativo")
     if not math.isfinite(gamma) or gamma < 0:
         raise ValueError("gamma debe ser finito y no negativo")
-    utility_per_node = list(marginals)
     for node in range(len(adjacency)):
         if any(neighbor < 0 or neighbor >= len(adjacency)
                for neighbor in adjacency[node]):
             raise ValueError("vecindario con índice inexistente")
 
+    degrees = [len(adjacency[node]) for node in range(len(marginals))]
     amounts = [0] * len(marginals)
     heap: list[tuple[float, int, int]] = []
     from heapq import heappush, heappop
-    for node, row in enumerate(utility_per_node):
+    for node, row in enumerate(marginals):
         if row:
-            heappush(heap, (-row[0], node, 0))
+            gain = row[0] + gamma * degrees[node]
+            heappush(heap, (-gain, node, 0))
 
     for _ in range(budget):
         if not heap:
@@ -152,11 +153,14 @@ def additive_graph_allocate(marginals: Sequence[Sequence[float]],
         negative_gain, node, position = heappop(heap)
         amounts[node] += 1
         position += 1
-        if position < len(utility_per_node[node]):
-            heappush(heap, (-utility_per_node[node][position], node, position))
+        if position < len(marginals[node]):
+            gain = marginals[node][position] + gamma * degrees[node]
+            heappush(heap, (-gain, node, position))
 
     utility = sum(sum(row[:amounts[node]])
                   for node, row in enumerate(marginals))
+    utility += gamma * sum(degrees[node] * amounts[node]
+                           for node in range(len(marginals)))
     return GraphAllocationResult(tuple(amounts), float(utility))
 
 

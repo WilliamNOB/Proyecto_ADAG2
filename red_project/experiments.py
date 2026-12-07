@@ -150,7 +150,35 @@ def run_g2_experiment(output: Path, sizes: list[int] | None = None,
         writer = csv.DictWriter(file, fieldnames=summary[0].keys())
         writer.writeheader()
         writer.writerows(summary)
+    _plot_g2(summary, output / "g2_times.png")
     return csv_path
+
+
+def _plot_g2(rows: list[dict[str, float | int]], path: Path) -> None:
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return
+    x = [row["n"] for row in rows]
+    series = [
+        ("budgeted_seconds_mean", "budgeted_seconds_std", "Costos"),
+        ("rounds_seconds_mean", "rounds_seconds_std", "Rondas"),
+        ("graph_seconds_mean", "graph_seconds_std", "Grafos"),
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharex=True)
+    for axis, (mean_key, std_key, label) in zip(axes, series):
+        means = [float(row[mean_key]) for row in rows]
+        stds = [float(row[std_key]) for row in rows]
+        axis.errorbar(x, means, yerr=stds, fmt="o-", capsize=3,
+                      label=label)
+        axis.set_xlabel("N")
+        axis.set_ylabel("Tiempo promedio (s)")
+        axis.set_title(label)
+        axis.grid(alpha=0.25)
+    fig.suptitle("Crecimiento experimental de las variantes G2")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 def _summarize(rows: list[dict[str, float | int]]) -> list[dict[str, float | int]]:
