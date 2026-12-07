@@ -1,0 +1,22 @@
+{
+  "name": "entrada_G2",
+  "allocation": {
+    "budget": 12,
+    "marginals": [
+      [12, 10, 8, 6, 4],
+      [11, 9, 7, 5, 3],
+      [10, 8, 6, 4, 2],
+      [9, 7, 5, 3, 1]
+    ]
+  },
+  "selection": {
+    "node_count": 15,
+    "k": 5,
+    "coverage": [
+      [0, 1, 2, 3], [1, 2, 4, 5], [2, 3, 6, 7], [3, 4, 8, 9], [4, 5, 10, 11],
+      [5, 6, 12, 13], [6, 7, 14], [7, 8, 0, 1], [8, 9, 2, 3], [9, 10, 4, 5],
+      [10, 11, 6, 7], [11, 12, 8, 9], [12, 13, 10, 11], [13, 14, 12, 13], [14, 0, 1, 14]
+    ]
+  },
+  "note": "Caso reproducible de validación de 15 nodos. Sustituir los arrays por la entrada real de la profesora cuando se entregue; el formato y los artefactos son los mismos."
+}

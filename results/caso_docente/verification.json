@@ -1,0 +1,38 @@
+{
+  "case_name": "entrada_G2",
+  "node_count": 15,
+  "allocation": {
+    "amounts": [
+      4,
+      3,
+      3,
+      2
+    ],
+    "utility": 103.0,
+    "budget_limit_ok": true,
+    "node_caps_ok": true
+  },
+  "selection": {
+    "k": 5,
+    "greedy_selected": [
+      0,
+      3,
+      4,
+      5,
+      6
+    ],
+    "greedy_utility": 15.0,
+    "exact_selected": [
+      0,
+      1,
+      3,
+      6,
+      12
+    ],
+    "exact_utility": 15.0,
+    "cardinality_ok": true,
+    "greedy_utility_recomputed_ok": true,
+    "exact_utility_recomputed_ok": true
+  },
+  "all_checks_ok": true
+}

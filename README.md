@@ -16,6 +16,8 @@ Desde esta carpeta:
 ```powershell
 python -m red_project.cli demo
 python -m red_project.cli experiment --output results --repetitions 20
+python -m red_project.cli g2-control --output results/g2_control.txt
+python -m red_project.cli g2-experiment --output results/g2 --repetitions 20
 python -m unittest discover -s tests -v
 ```
 
@@ -28,6 +30,57 @@ El experimento genera:
 
 Las instancias se generan con semillas deterministas para que los resultados
 sean reproducibles.
+
+## Caso externo docente
+
+El contrato de entrada es JSON y acepta los siguientes campos:
+
+```text
+{
+  "name": "identificador",
+  "allocation": {"budget": entero, "marginals": [[ganancias...], ...]},
+  "selection": {"node_count": entero, "k": entero,
+                "coverage": [[indices_de_elementos...], ...]}
+}
+```
+
+Ejecute una instancia externa de quince nodos incluida como plantilla reproducible:
+
+```powershell
+python -m red_project.cli case --input data/entrada_G2.json --output results/caso_docente
+```
+
+El archivo `data/entrada_G2.json` tiene este nombre por trazabilidad, pero no se
+afirma que contenga los datos originales de la profesora; deben sustituirse sus
+arrays por la entrada real recibida. El comando genera:
+
+- `results/caso_docente/allocation_trace.csv`: unidad repartida por paso y marginal.
+- `results/caso_docente/selection_marginals.csv`: ganancia marginal de la selección.
+- `results/caso_docente/selection.csv`: selección Greedy y exacta.
+- `results/caso_docente/verification.json`: presupuesto, topes, cardinalidad y recomputación.
+- `results/caso_docente/input.json`: copia exacta de la entrada procesada.
+
+## Casos de control G2
+
+`g2-control` verifica los tres puntos específicos:
+
+- Cobertura con costos: imprime la solución del voraz por utilidad/costo y el mejor nodo individual, y conserva el mayor como resultado.
+- Rondas: imprime las trazas con gasto uniforme y gasto concentrado, con nodos que fallan según una semilla fija.
+- Grafo competitivo: reproduce el control `uA=(0,6,7)`, `uB=(0,5,9)`, `γ=1`, `B=2` y debe devolver `(0,2)` con utilidad `9`.
+
+Los resultados se guardan en:
+
+- `results/g2_control.txt`: resultados legibles de las tres piezas G2.
+- `results/g2_cost_trace.csv`: densidad Greedy, mejor nodo individual y ganador.
+- `results/g2_budget_round_trace.csv`: presupuesto disponible, selección, gasto, utilidad y fallos por ronda.
+
+`g2-experiment` genera `results/g2/g2_times.csv` y `results/g2/g2_summary.csv` con cinco tamaños medidos (8, 12, 16, 20 y 24) y semillas deterministas.
+
+## Datos de prueba
+
+- `data/entrada_G2.json`: plantilla sintética reproducible de 15 nodos. No representa datos reales hasta sustituir sus arreglos por la entrada entregada por la profesora.
+- El control competitivo está fijo en el comando `g2-control`; no se genera desde un archivo externo y reproduce `uA=(0,6,7)`, `uB=(0,5,9)`, `γ=1`, `B=2`.
+- Las instancias de medición se generan en `red_project/experiments.py` con semillas `n*10000+repetición`.
 
 ## Organización
 

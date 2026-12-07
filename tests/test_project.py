@@ -1,10 +1,16 @@
 import unittest
 import math
+import json
+import tempfile
+from pathlib import Path
 
 from red_project.allocation import greedy_allocate, utility_from_marginals
 from red_project.selection import (brute_force_select, greedy_budgeted_select,
                                     greedy_select, maximum_coverage_utility)
-from red_project.variants import (neighborhood_utility, select_over_rounds)
+from red_project.variants import (additive_graph_allocate, budgeted_rounds,
+                                   competitive_graph_allocate,
+                                   neighborhood_utility, select_over_rounds)
+from red_project.case_runner import run_case
 
 
 class ProjectTests(unittest.TestCase):
@@ -60,6 +66,53 @@ class ProjectTests(unittest.TestCase):
         base = maximum_coverage_utility([{0}, {1}])
         utility = neighborhood_utility(base, [{1}, {0}], 2)
         self.assertEqual(utility(frozenset({0, 1})), 6.0)
+
+    def test_budgeted_round_modes_are_reproducible(self):
+        coverage = [{0, 1}, {1, 2}, {2, 3}]
+        uniform = budgeted_rounds(coverage, [1, 2, 1], 6, 3,
+                                  0.2, seed=7, mode="uniform")
+        concentrated = budgeted_rounds(coverage, [1, 2, 1], 6, 3,
+                                       0.2, seed=7, mode="concentrated")
+        repeated = budgeted_rounds(coverage, [1, 2, 1], 6, 3,
+                                   0.2, seed=7, mode="uniform")
+        self.assertEqual(uniform, repeated)
+        self.assertEqual(len(uniform.rounds), 3)
+        self.assertEqual(len(concentrated.rounds), 3)
+
+    def test_additive_graph_preserves_concave_greedy_control(self):
+        result = additive_graph_allocate(
+            [[8, 6, 3], [7, 5, 1], [4, 4, 2]],
+            [{1}, {0, 2}, {1}], 5, 0.5
+        )
+        self.assertEqual(result.amounts, (2, 2, 1))
+        self.assertEqual(result.utility, 30.0)
+
+    def test_competitive_graph_control(self):
+        result = competitive_graph_allocate(
+            [[0, 6, 7], [0, 5, 9]], [{1}, {0}], 2, 1.0
+        )
+        self.assertEqual(result.amounts, (0, 2))
+        self.assertEqual(result.utility, 9.0)
+
+    def test_external_case_writes_traces_and_verification(self):
+        case = {
+            "name": "entrada_prueba",
+            "allocation": {"budget": 3, "marginals": [[5, 2], [4, 1]]},
+            "selection": {"node_count": 3, "k": 2,
+                          "coverage": [[0, 1], [1, 2], [2]]},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            input_path = root / "entrada.json"
+            input_path.write_text(json.dumps(case), encoding="utf-8")
+            output = run_case(input_path, root / "salida")
+            verification = json.loads(
+                (output / "verification.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(verification["all_checks_ok"])
+            self.assertTrue((output / "allocation_trace.csv").exists())
+            self.assertTrue((output / "selection_marginals.csv").exists())
+            self.assertTrue((output / "selection.csv").exists())
 
 
 if __name__ == "__main__":

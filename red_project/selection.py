@@ -14,6 +14,17 @@ class SelectionResult:
     utility: float
 
 
+@dataclass(frozen=True)
+class BudgetedSelectionResult:
+    selected: tuple[int, ...]
+    utility: float
+    greedy_selected: tuple[int, ...]
+    greedy_utility: float
+    single_selected: tuple[int, ...]
+    single_utility: float
+    spent: float
+
+
 def _validate_nodes(node_count: int, k: int) -> None:
     if node_count < 0 or not 0 <= k <= node_count:
         raise ValueError("se requiere 0 <= k <= node_count")
@@ -65,7 +76,7 @@ def maximum_coverage_utility(coverage: Sequence[set[int]]) -> SetUtility:
 
 def greedy_budgeted_select(coverage: Sequence[set[int]],
                            costs: Sequence[float],
-                           budget: float) -> SelectionResult:
+                           budget: float) -> BudgetedSelectionResult:
     """Greedy por densidad marginal para cobertura con presupuesto.
 
     La garantía clásica de ``1 - 1/e`` requiere la variante budgeted maximum
@@ -105,5 +116,17 @@ def greedy_budgeted_select(coverage: Sequence[set[int]],
         SelectionResult((node,), float(len(coverage[node])))
         for node in range(len(coverage)) if costs[node] <= budget
     ]
-    return max([greedy, *singles], key=lambda result: result.utility,
-               default=SelectionResult((), 0.0))
+    single = max(singles, key=lambda result: (result.utility,
+                                               -result.selected[0]),
+                 default=SelectionResult((), 0.0))
+    winner = max([greedy, single], key=lambda result: (result.utility,
+                                                        -len(result.selected)))
+    return BudgetedSelectionResult(
+        selected=winner.selected,
+        utility=winner.utility,
+        greedy_selected=greedy.selected,
+        greedy_utility=greedy.utility,
+        single_selected=single.selected,
+        single_utility=single.utility,
+        spent=sum(costs[node] for node in winner.selected),
+    )
